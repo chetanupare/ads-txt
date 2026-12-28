@@ -34,9 +34,14 @@ class DisplayContentTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	private function set_up_file( string $post_type, string $option ): void {
-		// Save as an administrator, like the real settings screen does, so the
-		// content is stored exactly as entered instead of being encoded on save.
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		// Save as a user with unfiltered_html (administrator on single-site,
+		// super admin on multisite) so the content is stored as entered instead
+		// of being HTML-encoded by KSES on save.
+		$user_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		if ( is_multisite() ) {
+			grant_super_admin( $user_id );
+		}
+		wp_set_current_user( $user_id );
 
 		$post_id = self::factory()->post->create(
 			array(
